@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Agent } from '../../agent/index.js';
 import { messageEventSchema, ROOT_PARENT_ID, type Event } from '../../event/index.js';
@@ -122,6 +122,41 @@ describe('EventLog', () => {
     const reopened = new EventLog(store);
     reopened.append(userMessage('00000000-0000-4000-8000-000000000002', 'two'));
     expect(reopened.length).toBe(2);
+  });
+
+  it('refreshes an append-only history without rereading the prefix, including after a marker update was lost', () => {
+    const store = new InMemoryFileStore();
+    const log = new EventLog(store, 'events', { cacheImmutableEvents: true });
+    const state = new ConversationState({ eventLog: log });
+    const first = userMessage('00000000-0000-4000-8000-000000000311', 'first');
+    state.appendEvent(first);
+    // Appended inputs can be mutated by their callers. Use the persisted representation.
+    first.timestamp = 'changed after append';
+    const read = vi.spyOn(store, 'read');
+    const list = vi.spyOn(store, 'list');
+    state.events.length = 0;
+    state.syncFromDisk();
+    expect(state.events[0]?.timestamp).not.toBe(first.timestamp);
+    expect(read).not.toHaveBeenCalled();
+    expect(list).toHaveBeenCalledTimes(1);
+
+    // A legacy writer (or a crash between file and marker writes) leaves the old marker.
+    const second = userMessage('00000000-0000-4000-8000-000000000312', 'second');
+    store.write(`events/event-00001-${second.id}.json`, JSON.stringify(second));
+    state.syncFromDisk();
+    expect(state.events.map(event => event.id)).toEqual([first.id, second.id]);
+    expect(read).toHaveBeenCalledTimes(1);
+    read.mockClear();
+    state.syncFromDisk();
+    expect(read).not.toHaveBeenCalled();
+
+    store.delete(`events/event-00001-${second.id}.json`);
+    const replacement = userMessage('00000000-0000-4000-8000-000000000313', 'replacement');
+    store.write(`events/event-00001-${replacement.id}.json`, JSON.stringify(replacement));
+    state.syncFromDisk();
+    expect(state.events[1]?.id).toBe(replacement.id);
+    store.delete(`events/event-00001-${replacement.id}.json`);
+    expect(() => state.syncFromDisk()).toThrow(/File not found/u);
   });
 
   it('syncs stale writers from disk and rejects duplicate event ids', async () => {
