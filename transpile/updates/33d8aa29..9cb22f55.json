@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "repository": "OpenHands/software-agent-sdk",
+  "from": "33d8aa29c3078d074799e2fbf5e847aeb2d71360",
+  "to": "9cb22f553b6cf0de2475563916eead4089b8a6c0",
+  "inventorySha256": "b6b2979dcb867859399184f2456fd0d403aef67e9ce03d9885491403192e484e",
+  "items": {
+    "0996c33916c2a977ea9fe38deee660ff0e1389f2:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "66af27073fb2838734574f33349761777c3b9e0d:sdk": {
+      "disposition": "DEVIATION",
+      "reason": "Adds an OH_TERMINAL_PROCESS_PRIORITY env gate and a nice/taskpolicy argv prefix that lowers the CPU priority of the persistent Python subprocess/tmux terminal below the server. The TS port uses the DEV-SDK-006 exec-based terminal, which runs one-shot commands with no persistent shell process to prioritize, so there is no native counterpart.",
+      "policy": "DEV-SDK-006",
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "4de903b0208142e7bc3c1c3862abe624ec9339c9:sdk": {
+      "disposition": "EXCLUDED",
+      "reason": "Marketplace registry/types warning change is wholly within EXC-SDK-002 (openhands-sdk/openhands/sdk/marketplace/ and tests/sdk/marketplace/); the TS port does not transpile the marketplace subsystem.",
+      "policy": "EXC-SDK-002",
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "77c6ee584101b929fbb50b7b09a66d3a5a0a1053:sdk": {
+      "disposition": "DEFERRED",
+      "reason": "Per-conversation runtime choice adds ConversationRuntime/DefaultRuntime/WorktreeBase types, a runtime settings section (default_runtime, worktree_base, worktree_base_ref, worktree_branch_prefix, container_memory, container_cpus, container_browser) and StartConversationRequest fields (conversation_runtime, container, worktree_options). Porting needs the TS settings model plus the remote create-request surface and is coupled to the delegated agent-server Docker runtime; exceeds the remaining budget.",
+      "policy": null,
+      "tracking": [
+        "openhands-agent #5977 per-conversation runtime settings"
+      ],
+      "evidence": [],
+      "compatibilityConsequence": "The TS settings model and RemoteConversationCreateRequest do not yet expose runtime settings or conversation_runtime/container/worktree_options, so callers cannot select a per-conversation runtime or container resources until ported.",
+      "revisitTrigger": "next interval; add runtime settings to src/settings and conversation_runtime/container/worktree_options to RemoteConversationCreateRequest.",
+      "docsImpact": "none",
+      "docs": []
+    },
+    "77c6ee584101b929fbb50b7b09a66d3a5a0a1053:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "86f6d5e294ec967dbfd58878df237fef835f2957:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "3e208f61aacaf0a29910b8a3b5ff2f836375b925:sdk": {
+      "disposition": "NO_TARGET_CHANGE",
+      "reason": "Docstring-only path fixes in Python example files; the TS examples are separate .ts files with no corresponding stale docstring paths.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "3e208f61aacaf0a29910b8a3b5ff2f836375b925:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "25def18d1b40eb0e307e58a2317fa6a6c4b9041b:sdk": {
+      "disposition": "NO_TARGET_CHANGE",
+      "reason": "Python-internal refactor declaring lifecycle capabilities (cleanup_initiated/cleanup_complete/hook_processor) on base classes and centralizing ActionEvent message extraction for the resume transcript. The TS port has no base-class capability-declaration pattern and no resume-transcript [AGENT] rendering, so there is no counterpart.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "b2c9aff66f3c28fd573fed810f70a15c989b5efb:sdk": {
+      "disposition": "DEFERRED",
+      "reason": "Rewrites git cached-repo ref resolution (checkout -> fetch_requested_ref with validate_requested_ref/requested_ref_is_pinned) so unavailable pinned extension/skill refs are rejected instead of silently cached. Porting into src/git/cached-repo.ts and src/skills/catalog.ts is substantial and exceeds the remaining budget.",
+      "policy": null,
+      "tracking": [
+        "openhands-agent #5685 cached extension refs"
+      ],
+      "evidence": [],
+      "compatibilityConsequence": "The TS git cache may still accept unavailable pinned tags/commit SHAs rather than rejecting them, diverging from upstream ref-resolution behavior.",
+      "revisitTrigger": "next interval; port fetch_requested_ref/requested_ref_is_pinned into src/git/cached-repo.ts and update src/skills/catalog.ts.",
+      "docsImpact": "none",
+      "docs": []
+    },
+    "b2c9aff66f3c28fd573fed810f70a15c989b5efb:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "0cb9cc5b07bb0d6c67f9cbff3e5ca45fdd3d1b4d:sdk": {
+      "disposition": "NO_TARGET_CHANGE",
+      "reason": "Adds a Python rich-library traceback handler and bounds Rich exception traversal; the TS logger has no Rich dependency or equivalent exception-traversal surface.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "0cb9cc5b07bb0d6c67f9cbff3e5ca45fdd3d1b4d:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "7846e9896b6e7fad4f86be8ba63ae306df817673:sdk": {
+      "disposition": "PORT",
+      "reason": "ConversationConfig gains an optional prompt field (custom title-generation prompt with {conversation_content}/{max_length} placeholders) serialized in the start-conversation request; the TS RemoteConversationCreateRequest must expose and serialize it.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "7846e9896b6e7fad4f86be8ba63ae306df817673:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "6dcca6bb89a70fa1fccbf4e390196cdfc593442b:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "53757a33283d8d412189421b852640b83a8868cf:sdk": {
+      "disposition": "DEVIATION",
+      "reason": "Cipher key rotation and refuse-writes-under-a-lost-key are Python Cipher/pydantic_secrets at-rest-persistence behavior; DEV-SDK-003 excludes the Python Cipher and its plaintext/encrypted persistence split, so there is no TS counterpart.",
+      "policy": "DEV-SDK-003",
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "53757a33283d8d412189421b852640b83a8868cf:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "6cb7424c0bbffde8d6133e65dd161b77ce15d7fd:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "9cb22f553b6cf0de2475563916eead4089b8a6c0:sdk": {
+      "disposition": "NO_TARGET_CHANGE",
+      "reason": "Release v1.57.0 version bumps (openhands-sdk/openhands-tools/openhands-workspace pyproject.toml) and uv.lock; the TS package version is managed independently and uv.lock is Python-only.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    },
+    "9cb22f553b6cf0de2475563916eead4089b8a6c0:server": {
+      "disposition": "DELEGATED",
+      "reason": "openhands-agent-server is transpiled separately in smolpaws/smolpaws/packages/openhands-agent-server; the disposition is recorded in that package's server review record.",
+      "policy": null,
+      "tracking": [],
+      "evidence": [],
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
+      "docsImpact": "none",
+      "docs": []
+    }
+  },
+  "unmapped": {
+    "25def18d1b40eb0e307e58a2317fa6a6c4b9041b:scripts/forbidden_dynamic_attributes_baseline.json": "Python repo lint baseline for the forbidden-dynamic-attributes check; no TypeScript counterpart in this transpile."
+  }
+}
