@@ -45,6 +45,7 @@ export interface RemoteConversationCreateRequest {
   readonly autotitle?: boolean;
   readonly titleLlmProfile?: string | null;
   readonly title?: string | null;
+  readonly prompt?: string | null;
   readonly persistenceDir?: string | null;
   readonly agentProfileId?: string | null;
   readonly agentSettings?: AgentSettings | null;
@@ -323,6 +324,7 @@ function serializeCreateRequest(request: RemoteConversationCreateRequest, server
     autotitle: request.autotitle,
     title_llm_profile: request.titleLlmProfile,
     title: request.title,
+    prompt: request.prompt,
     persistence_dir: request.persistenceDir,
   };
   for (const [key, value] of Object.entries(fields)) {

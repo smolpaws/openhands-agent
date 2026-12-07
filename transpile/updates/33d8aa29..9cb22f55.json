@@ -157,7 +157,9 @@
       "reason": "ConversationConfig gains an optional prompt field (custom title-generation prompt with {conversation_content}/{max_length} placeholders) serialized in the start-conversation request; the TS RemoteConversationCreateRequest must expose and serialize it.",
       "policy": null,
       "tracking": [],
-      "evidence": [],
+      "evidence": [
+        "src/conversation/__tests__/remote-contract.test.ts"
+      ],
       "compatibilityConsequence": null,
       "revisitTrigger": null,
       "docsImpact": "none",

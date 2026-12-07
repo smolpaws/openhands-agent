@@ -38,6 +38,12 @@ describe('remote creation and attachment contract', () => {
     await RemoteConversation.create({ host: 'http://test', fetch, request: { workspace, agentSettings } });
     expect(calls[0]?.body).toEqual({ workspace, agent: agentSettings });
   });
+  it('serializes an optional custom title-generation prompt', async () => {
+    const { fetch, calls } = transport();
+    const agentSettings = defaultAgentSettings('main');
+    await RemoteConversation.create({ host: 'http://test', fetch, request: { workspace, agentSettings, prompt: 'Custom: {conversation_content} ({max_length})' } });
+    expect(calls[0]?.body.prompt).toBe('Custom: {conversation_content} ({max_length})');
+  });
   it.each([
     { server: 'smolpaws' as const, request: { workspace, agentProfileId: ID } },
     { server: 'python' as const, request: { workspace, agentSettings: defaultAgentSettings('main') } },
