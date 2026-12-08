@@ -28,12 +28,16 @@ export class EventLog {
   private readonly idToIndex = new Map<string, number>();
   private readonly indexToId = new Map<number, string>();
   private readonly eventCache = new Map<number, Event>();
+  private readonly cacheImmutableEvents: boolean;
   private lengthValue: number;
 
-  constructor(fs: FileStore, dirPath = EVENTS_DIR) {
+  constructor(fs: FileStore, dirPath = EVENTS_DIR, options: { readonly cacheImmutableEvents?: boolean } = {}) {
     this.fs = fs;
     this.dir = normalizeStoreDir(dirPath);
     this.lockPath = joinStorePath(this.dir, LOCK_FILE_NAME);
+    // Append-only hosts can reuse parsed events while their index and filename
+    // match. Such hosts must treat returned events and existing files as immutable.
+    this.cacheImmutableEvents = options.cacheImmutableEvents ?? false;
     this.lengthValue = this.scanAndBuildIndex();
   }
 
@@ -103,7 +107,7 @@ export class EventLog {
   }
 
   refresh(): void {
-    this.syncFromDisk(this.countEventsOnDisk());
+    this.syncFromDisk();
   }
 
   append(event: Event): void {
@@ -160,7 +164,7 @@ export class EventLog {
     }
   }
 
-  private syncFromDisk(_diskLength: number): void {
+  private syncFromDisk(): void {
     const existingIndexToId = new Map(this.indexToId);
     this.scanAndBuildIndex();
     for (const [index, eventId] of existingIndexToId) {
@@ -180,7 +184,7 @@ export class EventLog {
     if (!this.markerMatchesLength()) {
       const diskLength = this.countEventsOnDisk();
       if (diskLength > this.lengthValue) {
-        this.syncFromDisk(diskLength);
+        this.syncFromDisk();
       }
     }
 
@@ -209,7 +213,9 @@ export class EventLog {
       this.fs.write(this.path(index, event.id), serializeEvent(event));
       this.indexToId.set(index, event.id);
       this.idToIndex.set(event.id, index);
-      this.eventCache.set(index, event);
+      // In immutable mode, first read back the normalized disk representation.
+      // The caller still owns its mutable input object.
+      if (!this.cacheImmutableEvents) this.eventCache.set(index, event);
       this.lengthValue += 1;
       this.advanceLengthMarker(index);
     }
@@ -266,9 +272,15 @@ export class EventLog {
       byIndex.set(Number(idx), eventId);
     }
 
+    if (this.cacheImmutableEvents) {
+      for (const index of this.eventCache.keys()) {
+        if (byIndex.get(index) !== this.indexToId.get(index)) this.eventCache.delete(index);
+      }
+    } else {
+      this.eventCache.clear();
+    }
     this.idToIndex.clear();
     this.indexToId.clear();
-    this.eventCache.clear();
 
     let length = 0;
     while (byIndex.has(length)) {
