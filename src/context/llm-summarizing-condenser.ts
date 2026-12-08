@@ -45,6 +45,7 @@ export class LLMSummarizingCondenser extends RollingCondenser {
     if (!(this.hardContextResetContextScaling > 0 && this.hardContextResetContextScaling < 1)) throw new RangeError('hardContextResetContextScaling must be between zero and one');
   }
 
+  override getLLM(): LLMClient { return this.llm; }
   handlesCondensationRequests(): boolean { return true; }
 
   effectiveMaxTokens(agentLlm?: LLMClient | null): number | null {

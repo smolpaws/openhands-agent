@@ -3,7 +3,7 @@ import type { AgentDefinitionOptions } from './index.js';
 
 export const builtinAgentSource = {
   "repository": "OpenHands/software-agent-sdk",
-  "commit": "33d8aa29c3078d074799e2fbf5e847aeb2d71360",
+  "commit": "9cb22f553b6cf0de2475563916eead4089b8a6c0",
   "factory": "openhands-tools/openhands/tools/preset/default.py::discover_builtin_agents",
   "files": {
     "openhands-tools/openhands/tools/preset/subagents/bash_runner.md": "6485915175e28dadc1371d68448a6371e353491896a4ef5eea0422425f12444c",

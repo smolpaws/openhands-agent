@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -49,4 +50,19 @@ it('retries empty/failed catalogs, caches successful results, and invalidates on
   fail = false; await syncPublicSkills(options);
   expect((await loadPublicSkills(options))[0]?.content).toBe('new');
   expect(fetchRepository.mock.calls.some(call => call[2].strict)).toBe(true);
+});
+
+it('returns no skills for a missing ref even if another catalog checkout is cached', async () => {
+  const source = await root();
+  const options = { repoUrl: source, cacheDirectory: await root(), marketplacePath: null };
+  const git = (...args: string[]) => execFileSync('git', [
+    '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args,
+  ], { cwd: source, stdio: 'pipe' });
+  git('init', '-b', 'main');
+  await write(source, 'skills/one.md', 'version one');
+  git('add', '.');
+  git('commit', '-m', 'first');
+  expect((await loadPublicSkills({ ...options, ref: 'main' })).map(skill => skill.content)).toEqual(['version one']);
+  expect(await loadPublicSkills({ ...options, ref: 'missing' })).toEqual([]);
+  await expect(syncPublicSkills({ ...options, ref: 'missing' })).rejects.toThrow();
 });

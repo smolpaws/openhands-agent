@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -20,6 +21,33 @@ describe('ConversationSettings', () => {
     expect(settings.max_iterations).toBe(42);
     expect(() => conversationSettingsSchema.parse({ confirmation_mode: true })).toThrow();
     expect(() => conversationSettingsSchema.parse({ security_analyzer: 'llm' })).toThrow();
+  });
+
+  it('supplies runtime defaults for existing settings and describes conditional fields', () => {
+    expect(conversationSettingsSchema.parse({ schema_version: 1 })).toMatchObject({
+      default_runtime: 'local', worktree_base: 'default_branch', worktree_base_ref: null,
+      worktree_branch_prefix: 'openhands/', container_memory: null, container_cpus: null, container_browser: true,
+    });
+    const spec = z.toJSONSchema(conversationSettingsSchema).properties;
+    expect(spec?.default_runtime).toMatchObject({ enum: ['local', 'worktree', 'docker'] });
+    expect(spec?.worktree_base_ref).toMatchObject({
+      openhands_settings_section: { key: 'runtime' },
+      openhands_settings: { prominence: 'major', depends_on: ['default_runtime=worktree', 'worktree_base=ref'] },
+    });
+    expect(spec?.container_browser).toMatchObject({ openhands_settings: { depends_on: ['default_runtime=docker'] } });
+  });
+
+  it.each([
+    { worktree_base: 'ref' }, { worktree_base_ref: '-invalid' },
+    { worktree_branch_prefix: '-b' }, { container_memory: 'lots' }, { container_memory: '' }, { container_cpus: 0.001 },
+  ])('refuses unusable runtime settings (%j)', patch => {
+    expect(() => conversationSettingsSchema.parse(patch)).toThrow();
+  });
+
+  it.each(['512m', '4 GB', '2GiB'])('accepts supported runtime settings including %s memory', memory => {
+    const values = { worktree_base: 'ref', worktree_base_ref: 'origin/release', worktree_branch_prefix: '',
+      default_runtime: 'docker', container_memory: memory, container_cpus: 0.01, container_browser: false };
+    expect(conversationSettingsSchema.parse(values)).toMatchObject(values);
   });
 
   it('validates observability metadata and tags', () => {

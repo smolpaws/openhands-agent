@@ -30,7 +30,7 @@ async function repository(options: PublicSkillsOptions, strict: boolean): Promis
   if (options.fetchRepository) return options.fetchRepository(url, ref, { strict });
   const destination = getCachePath(url, options.cacheDirectory ?? join(getUserPersistenceDir(), 'skills', '.cache'));
   await cachedGitFetcher(url, destination, { ref, update: true, strict });
-  return { path: destination, pinned: await isCachedGitPinned(destination) };
+  return { path: destination, pinned: await isCachedGitPinned(destination, ref) };
 }
 
 /** Force an actual update; preserve the working catalog cache on failure. */
