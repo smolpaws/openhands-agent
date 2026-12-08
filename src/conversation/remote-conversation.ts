@@ -1,8 +1,13 @@
-import { startConversationSpan, endRootSpan, resolveConversationObservability, type RootSpan, type ConversationObservabilityOptions } from '../observability/index.js';
+import { z } from 'zod';
+import { startConversationSpan, resolveConversationObservability, type RootSpan, type ConversationObservabilityOptions } from '../observability/index.js';
 import type { WorkspaceCompletionRegistration } from '../workspace/completion-callback.js';
-import { metricsSnapshot } from '../llm/metrics.js';
+import { ConversationLifecycle } from './lifecycle.js';
 import { textContent, messageSchema, type Message } from '../llm/index.js';
 import { validateAgentSettings, type AgentSettings } from '../settings/index.js';
+import {
+  conversationContainerOptionsSchema, conversationRuntimeSchema, conversationWorktreeOptionsSchema,
+  type ConversationContainerOptions, type ConversationRuntime, type ConversationWorktreeOptions,
+} from '../settings/runtime.js';
 import type { HookConfig, HookConfigInput } from '../hooks/index.js';
 import { normalizeUuid } from '../utils/uuid.js';
 import { ConversationState, conversationExecutionStatus, type ConversationExecutionStatus } from './state.js';
@@ -29,10 +34,18 @@ export interface RemoteConversationOptions extends ConversationObservabilityOpti
   readonly toolModuleQualnames?: Readonly<Record<string, string>>;
 }
 
+/** Pydantic counts Unicode code points when enforcing the title prompt limit. */
+export const titleGenerationPromptSchema = z.string()
+  .refine(prompt => [...prompt].length <= 2000, 'Title prompt must contain at most 2000 characters')
+  .meta({ maxLength: 2000 }).nullish();
+
 export interface RemoteConversationCreateRequest {
   readonly observabilityParentSpanContext?: string | null;
   readonly workspace: { readonly kind: 'LocalWorkspace'; readonly working_dir: string };
   readonly worktree?: boolean;
+  readonly worktreeOptions?: ConversationWorktreeOptions | null;
+  readonly conversationRuntime?: ConversationRuntime | null;
+  readonly container?: ConversationContainerOptions | null;
   readonly parentConversationId?: string | null;
   readonly initialMessage?: { readonly role?: Message['role']; readonly content: Message['content']; readonly run?: boolean } | null;
   readonly stuckDetection?: boolean;
@@ -81,10 +94,9 @@ export interface RemoteRunOptions {
   readonly timeoutMs?: number;
 }
 
-export class RemoteConversation {
-  private readonly rootSpan: RootSpan | null;
-  private readonly workspace: WorkspaceCompletionRegistration | undefined;
-  private closed = false;
+export class RemoteConversation extends ConversationLifecycle {
+  protected readonly rootSpan: RootSpan | null;
+  protected readonly workspace: WorkspaceCompletionRegistration | undefined;
   readonly host: string;
   readonly id: string;
   readonly state: ConversationState;
@@ -95,6 +107,7 @@ export class RemoteConversation {
   private readonly apiKey: string | null;
 
   constructor(options: RemoteConversationOptions) {
+    super();
     this.host = options.host.replace(/\/+$/, '');
     this.id = options.conversationId;
     this.state = options.state ?? new ConversationState();
@@ -135,13 +148,6 @@ export class RemoteConversation {
     try { await conversation.syncEvents(); } catch (error) { conversation.close(); throw error; }
     conversation.state.executionStatus = status;
     return conversation;
-  }
-
-  close(): void {
-    if (this.closed) return;
-    this.closed = true;
-    try { this.workspace?.registerCost(metricsSnapshot(this.state.stats).accumulated_cost); } catch { /* No network fetch during close. */ }
-    endRootSpan(this.rootSpan);
   }
 
   /** Explicit initial/reconciliation sync for direct synchronous proxy construction. */
@@ -310,6 +316,9 @@ function serializeCreateRequest(request: RemoteConversationCreateRequest, server
   }
   const fields = {
     worktree: request.worktree,
+    worktree_options: conversationWorktreeOptionsSchema.nullish().parse(request.worktreeOptions),
+    conversation_runtime: conversationRuntimeSchema.nullish().parse(request.conversationRuntime),
+    container: conversationContainerOptionsSchema.nullish().parse(request.container),
     initial_message: request.initialMessage,
     max_iterations: request.maxIterations ?? undefined,
     stuck_detection: request.stuckDetection,
@@ -324,7 +333,7 @@ function serializeCreateRequest(request: RemoteConversationCreateRequest, server
     autotitle: request.autotitle,
     title_llm_profile: request.titleLlmProfile,
     title: request.title,
-    prompt: request.prompt,
+    prompt: titleGenerationPromptSchema.parse(request.prompt),
     persistence_dir: request.persistenceDir,
   };
   for (const [key, value] of Object.entries(fields)) {

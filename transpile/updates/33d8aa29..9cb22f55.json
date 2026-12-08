@@ -17,11 +17,14 @@
       "docs": []
     },
     "66af27073fb2838734574f33349761777c3b9e0d:sdk": {
-      "disposition": "DEVIATION",
-      "reason": "Adds an OH_TERMINAL_PROCESS_PRIORITY env gate and a nice/taskpolicy argv prefix that lowers the CPU priority of the persistent Python subprocess/tmux terminal below the server. The TS port uses the DEV-SDK-006 exec-based terminal, which runs one-shot commands with no persistent shell process to prioritize, so there is no native counterpart.",
-      "policy": "DEV-SDK-006",
+      "disposition": "PORT",
+      "reason": "Launch the native terminal shell at reduced CPU priority unless OH_TERMINAL_PROCESS_PRIORITY is none. POSIX children inherit the nice increment or utility QoS. Windows uses Node's immediately post-spawn below-normal priority adjustment. Node does not expose a launch-time creation flag, so the earliest Windows children may inherit the original class. DEV-SDK-006 continues to govern interactive sessions and timeouts.",
+      "policy": null,
       "tracking": [],
-      "evidence": [],
+      "evidence": [
+        "src/tools/__tests__/terminal-priority.test.ts",
+        "src/tools/__tests__/tools.test.ts"
+      ],
       "compatibilityConsequence": null,
       "revisitTrigger": null,
       "docsImpact": "none",
@@ -39,15 +42,16 @@
       "docs": []
     },
     "77c6ee584101b929fbb50b7b09a66d3a5a0a1053:sdk": {
-      "disposition": "DEFERRED",
-      "reason": "Per-conversation runtime choice adds ConversationRuntime/DefaultRuntime/WorktreeBase types, a runtime settings section (default_runtime, worktree_base, worktree_base_ref, worktree_branch_prefix, container_memory, container_cpus, container_browser) and StartConversationRequest fields (conversation_runtime, container, worktree_options). Porting needs the TS settings model plus the remote create-request surface and is coupled to the delegated agent-server Docker runtime; exceeds the remaining budget.",
+      "disposition": "PORT",
+      "reason": "Add the seven runtime preferences to validated conversation settings and their UI schema. RemoteConversation.create validates and serializes the selected runtime, container resources and worktree options. Execution and admission belong to the receiving server.",
       "policy": null,
-      "tracking": [
-        "openhands-agent #5977 per-conversation runtime settings"
+      "tracking": [],
+      "evidence": [
+        "src/settings/__tests__/settings.test.ts",
+        "src/conversation/__tests__/remote-contract.test.ts"
       ],
-      "evidence": [],
-      "compatibilityConsequence": "The TS settings model and RemoteConversationCreateRequest do not yet expose runtime settings or conversation_runtime/container/worktree_options, so callers cannot select a per-conversation runtime or container resources until ported.",
-      "revisitTrigger": "next interval; add runtime settings to src/settings and conversation_runtime/container/worktree_options to RemoteConversationCreateRequest.",
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
       "docsImpact": "none",
       "docs": []
     },
@@ -96,26 +100,29 @@
       "docs": []
     },
     "25def18d1b40eb0e307e58a2317fa6a6c4b9041b:sdk": {
-      "disposition": "NO_TARGET_CHANGE",
-      "reason": "Python-internal refactor declaring lifecycle capabilities (cleanup_initiated/cleanup_complete/hook_processor) on base classes and centralizing ActionEvent message extraction for the resume transcript. The TS port has no base-class capability-declaration pattern and no resume-transcript [AGENT] rendering, so there is no counterpart.",
+      "disposition": "PORT",
+      "reason": "Expose cleanup progress on local and remote conversations, the LLM owned by each native condenser, and the message carried by a native action. The message accessor does not change event JSON. Python's resume transcript and class-only action properties have no native rendering path. Hook lifecycle remains host-owned and DEV-SDK-003 governs credential state.",
       "policy": null,
       "tracking": [],
-      "evidence": [],
+      "evidence": [
+        "src/conversation/__tests__/lifecycle-capabilities.test.ts"
+      ],
       "compatibilityConsequence": null,
       "revisitTrigger": null,
       "docsImpact": "none",
       "docs": []
     },
     "b2c9aff66f3c28fd573fed810f70a15c989b5efb:sdk": {
-      "disposition": "DEFERRED",
-      "reason": "Rewrites git cached-repo ref resolution (checkout -> fetch_requested_ref with validate_requested_ref/requested_ref_is_pinned) so unavailable pinned extension/skill refs are rejected instead of silently cached. Porting into src/git/cached-repo.ts and src/skills/catalog.ts is substantial and exceeds the remaining budget.",
+      "disposition": "PORT",
+      "reason": "Resolve requested skill refs before using cached content. An advertised deletion or unknown ref fails, and lenient offline fallback requires a matching cached ref. Named branches continue updating and tags or verified object IDs classify as pins. The plugin and marketplace subsystems retain their existing exclusions.",
       "policy": null,
-      "tracking": [
-        "openhands-agent #5685 cached extension refs"
+      "tracking": [],
+      "evidence": [
+        "src/git/__tests__/cached-repo.test.ts",
+        "src/skills/__tests__/catalog.test.ts"
       ],
-      "evidence": [],
-      "compatibilityConsequence": "The TS git cache may still accept unavailable pinned tags/commit SHAs rather than rejecting them, diverging from upstream ref-resolution behavior.",
-      "revisitTrigger": "next interval; port fetch_requested_ref/requested_ref_is_pinned into src/git/cached-repo.ts and update src/skills/catalog.ts.",
+      "compatibilityConsequence": null,
+      "revisitTrigger": null,
       "docsImpact": "none",
       "docs": []
     },
@@ -154,7 +161,7 @@
     },
     "7846e9896b6e7fad4f86be8ba63ae306df817673:sdk": {
       "disposition": "PORT",
-      "reason": "ConversationConfig gains an optional prompt field (custom title-generation prompt with {conversation_content}/{max_length} placeholders) serialized in the start-conversation request; the TS RemoteConversationCreateRequest must expose and serialize it.",
+      "reason": "Expose the optional custom title prompt on RemoteConversation.create and enforce the Python 2,000-code-point limit. Preserve omission and explicit null on the wire. Rendering this template with a native title LLM depends on the separately tracked title-generation execution path (openhands-agent-wlw.10).",
       "policy": null,
       "tracking": [],
       "evidence": [

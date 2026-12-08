@@ -32,6 +32,31 @@ describe('remote creation and attachment contract', () => {
     expect(oracle.upstreamCommit).toBe(manifest.commit);
     expect(calls[0]?.body).toEqual(oracle.validatedCreatePayload);
   });
+  it('sends explicit runtime and validated container and worktree options', async () => {
+    const { fetch, calls } = transport();
+    await RemoteConversation.create({ host: 'http://test', server: 'python', fetch, request: {
+      workspace, agentProfileId: ID, conversationRuntime: 'docker', container: { memory: '2GiB', cpus: 0.01 },
+      worktree: true, worktreeOptions: { base: 'ref', ref: 'origin/release', branch_prefix: '' },
+    } });
+    expect(calls[0]?.body).toMatchObject({
+      conversation_runtime: 'docker', container: { memory: '2GiB', cpus: 0.01, browser: true },
+      worktree: true, worktree_options: { base: 'ref', ref: 'origin/release', branch_prefix: '' },
+    });
+  });
+  it.each([
+    { worktreeOptions: { base: 'ref' as const } },
+    { worktreeOptions: { ref: '-invalid' } },
+    { worktreeOptions: { branch_prefix: '-invalid' } },
+    { container: { cpus: 0.001 } },
+    { container: { memory: 'invalid' } },
+    { container: { browser: true, extra: true } },
+  ])('rejects invalid runtime options before sending a create request (%j)', async runtime => {
+    const { fetch, calls } = transport();
+    await expect(RemoteConversation.create({ host: 'http://test', fetch, request: {
+      workspace, agentSettings: defaultAgentSettings('main'), ...runtime,
+    } })).rejects.toThrow();
+    expect(calls).toHaveLength(0);
+  });
   it('maps TS settings to the server agent field, preserving selected profile', async () => {
     const { fetch, calls } = transport();
     const agentSettings = defaultAgentSettings('requested-profile');
@@ -43,6 +68,17 @@ describe('remote creation and attachment contract', () => {
     const agentSettings = defaultAgentSettings('main');
     await RemoteConversation.create({ host: 'http://test', fetch, request: { workspace, agentSettings, prompt: 'Custom: {conversation_content} ({max_length})' } });
     expect(calls[0]?.body.prompt).toBe('Custom: {conversation_content} ({max_length})');
+  });
+  it('validates the Python title prompt limit before creating a conversation', async () => {
+    const { fetch, calls } = transport();
+    const create = (prompt: string | null) => RemoteConversation.create({
+      host: 'http://test', fetch, request: { workspace, agentSettings: defaultAgentSettings('main'), prompt },
+    });
+    const limit = '🐾'.repeat(2000);
+    await create(limit);
+    await create(null);
+    await expect(create(limit + 'x')).rejects.toThrow();
+    expect(calls.filter(call => call.method === 'POST').map(call => call.body.prompt)).toEqual([limit, null]);
   });
   it.each([
     { server: 'smolpaws' as const, request: { workspace, agentProfileId: ID } },
