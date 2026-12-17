@@ -1,0 +1,65 @@
+{
+  "results": {
+    "message-event-assistant-text": {
+      "activated_skills": [],
+      "critic_result": null,
+      "extended_content": [],
+      "id": "00000000-0000-0000-0000-000000000001",
+      "kind": "MessageEvent",
+      "llm_message": {
+        "content": [
+          {
+            "cache_prompt": false,
+            "text": "deterministic assistant event",
+            "type": "text"
+          }
+        ],
+        "name": null,
+        "reasoning_content": null,
+        "responses_reasoning_item": null,
+        "role": "assistant",
+        "thinking_blocks": [],
+        "tool_call_id": null,
+        "tool_calls": null
+      },
+      "llm_response_id": null,
+      "parent_id": null,
+      "sender": null,
+      "source": "agent",
+      "timestamp": "2026-01-01T00:00:00+00:00"
+    },
+    "message-event-user-text": {
+      "activated_skills": [],
+      "critic_result": null,
+      "extended_content": [],
+      "id": "00000000-0000-0000-0000-000000000001",
+      "kind": "MessageEvent",
+      "llm_message": {
+        "content": [
+          {
+            "cache_prompt": false,
+            "text": "hello from a deterministic event",
+            "type": "text"
+          }
+        ],
+        "name": null,
+        "reasoning_content": null,
+        "responses_reasoning_item": null,
+        "role": "user",
+        "thinking_blocks": [],
+        "tool_call_id": null,
+        "tool_calls": null
+      },
+      "llm_response_id": null,
+      "parent_id": null,
+      "sender": null,
+      "source": "user",
+      "timestamp": "2026-01-01T00:00:00+00:00"
+    }
+  },
+  "schemaVersion": 1,
+  "source": {
+    "commit": "9cb22f553b6cf0de2475563916eead4089b8a6c0",
+    "repository": "OpenHands/software-agent-sdk"
+  }
+}

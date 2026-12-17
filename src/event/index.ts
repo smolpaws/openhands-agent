@@ -318,6 +318,15 @@ export {
 export type { ErrorClassification, FailureAction, FailureKind } from './error-classification.js';
 
 
+/** Read an action's user-facing message without adding derived data to the wire event. */
+export function getActionMessage(event: ActionEvent): string | null {
+  const message = event.action?.message;
+  if (typeof message !== 'string') return null;
+  const kind = event.action?.kind;
+  const finish = kind === 'FinishAction' || (kind === undefined && (event.tool_name === 'finish' || event.tool_name === 'FinishTool'));
+  return finish || message.trim().length > 0 ? message : null;
+}
+
 export function isMessageEvent(event: unknown): event is MessageEvent {
   return eventKind(event) === 'MessageEvent';
 }

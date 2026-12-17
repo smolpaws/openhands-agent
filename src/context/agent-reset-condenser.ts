@@ -10,6 +10,7 @@ export class AgentResetCondenser implements Condenser {
     this.warningThresholds = contextWarningThresholdsSchema.parse(options.warningThresholds ?? DEFAULT_CONTEXT_WARNING_THRESHOLDS);
   }
 
+  getLLM(): null { return null; }
   condense(view: View): View { return view; }
   handlesCondensationRequests(): boolean { return false; }
 }

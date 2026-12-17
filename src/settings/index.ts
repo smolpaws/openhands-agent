@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { runtimeSettingsFields } from './runtime.js';
+export {
+  conversationRuntimeSchema, conversationContainerOptionsSchema, conversationWorktreeOptionsSchema,
+  type ConversationRuntime, type ConversationContainerOptions, type ConversationWorktreeOptions,
+} from './runtime.js';
 import { dropRetiredToolSwitches, foldRetiredToolSwitches } from '../tool/defaults.js';
 import { persistedToolSpecsSchema } from '../tool/spec-validation.js';
 
@@ -60,12 +65,16 @@ export const observabilitySpanNameSchema = z
 export const conversationSettingsSchema = z
   .object({
     schema_version: settingsSchemaVersion(CONVERSATION_SETTINGS_SCHEMA_VERSION),
+    ...runtimeSettingsFields,
     max_iterations: z.number().int().min(1).default(500),
     observability_metadata: observabilityMetadataSchema.nullable().default(null),
     observability_tags: observabilityTagsSchema.nullable().default(null),
     observability_span_name: observabilitySpanNameSchema.nullable().default(null),
   })
-  .strict();
+  .strict()
+  .refine(settings => settings.worktree_base !== 'ref' || settings.worktree_base_ref !== null, {
+    message: 'Branching worktrees from a ref needs worktree_base_ref', path: ['worktree_base_ref'],
+  });
 
 const agentSettingsBaseFields = {
   schema_version: settingsSchemaVersion(AGENT_SETTINGS_SCHEMA_VERSION),

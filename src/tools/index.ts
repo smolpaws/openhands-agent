@@ -1,6 +1,8 @@
-import { exec } from 'node:child_process';
+import { exec, execFile } from 'node:child_process';
+import { accessSync, constants as fsConstants, statSync } from 'node:fs';
 import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
-import { dirname, join, resolve, sep, posix } from 'node:path';
+import { constants as osConstants, setPriority } from 'node:os';
+import { dirname, join, resolve, sep, posix, delimiter } from 'node:path';
 import { promisify } from 'node:util';
 
 import { z } from 'zod';
@@ -15,6 +17,31 @@ export type { EncodedTextFile, FileEncodingDetector, FileEncodingGuess, FileText
 export { MAX_CMD_OUTPUT_SIZE, terminalMetadataSchema } from './terminal-observation.js';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
+
+function executable(file: string): boolean {
+  try {
+    accessSync(file, fsConstants.X_OK);
+    return statSync(file).isFile();
+  } catch { return false; }
+}
+
+function runTerminal(command: string, options: { cwd: string; timeout: number; maxBuffer: number }) {
+  if (process.env.OH_TERMINAL_PROCESS_PRIORITY?.trim().toLowerCase() === 'none') return execAsync(command, options);
+  if (process.platform === 'darwin' && executable('/usr/sbin/taskpolicy')) {
+    return execFileAsync('/usr/sbin/taskpolicy', ['-c', 'utility', '/bin/sh', '-c', command], options);
+  }
+  if (process.platform === 'linux') {
+    const nice = (process.env.PATH ?? '/usr/bin:/bin').split(delimiter).map(dir => resolve(dir, 'nice')).find(executable);
+    if (nice) return execFileAsync(nice, ['-n', '10', '/bin/sh', '-c', command], options);
+  }
+  const running = execAsync(command, options);
+  if (process.platform === 'win32' && running.child.pid !== undefined) {
+    // Node exposes priority adjustment after spawn, without a Windows creation flag.
+    try { setPriority(running.child.pid, osConstants.priority.PRIORITY_BELOW_NORMAL); } catch { /* The shell may already have exited. */ }
+  }
+  return running;
+}
 
 export const baseToolObservationSchema = z.object({ text: z.string(), is_error: z.boolean().default(false) }).strict();
 
@@ -51,7 +78,7 @@ export class TerminalExecutor {
     }
     const timeoutSeconds = parsed.timeout === null ? this.defaultTimeoutSeconds : parsed.timeout;
     try {
-      const { stdout, stderr } = await execAsync(parsed.command, { cwd: this.workingDir, timeout: timeoutSeconds * 1000, maxBuffer: TERMINAL_MAX_BUFFER_BYTES });
+      const { stdout, stderr } = await runTerminal(parsed.command, { cwd: this.workingDir, timeout: timeoutSeconds * 1000, maxBuffer: TERMINAL_MAX_BUFFER_BYTES });
       return this.observation({ text: `${stdout}${stderr}`, is_error: false, command: parsed.command, exit_code: 0, timeout: false });
     } catch (error) {
       const err = error as { stdout?: string; stderr?: string; code?: number | string; killed?: boolean; signal?: string; message?: string };

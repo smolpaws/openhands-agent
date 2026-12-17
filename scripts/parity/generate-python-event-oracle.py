@@ -14,7 +14,7 @@ from pydantic import TypeAdapter
 
 
 FIXED_EVENT_ID = "00000000-0000-0000-0000-000000000001"
-FIXED_TIMESTAMP = datetime(2026, 1, 1, tzinfo=timezone.utc)
+FIXED_TIMESTAMP = datetime(2026, 1, 1, tzinfo=timezone.utc).isoformat()
 
 
 def parse_args() -> argparse.Namespace:

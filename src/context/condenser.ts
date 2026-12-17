@@ -34,6 +34,8 @@ export const condensationRequirement = { HARD: 'hard', SOFT: 'soft' } as const s
 export interface Condenser {
   /** Treat the supplied View as read-only. Synchronous condensers retain their synchronous API. */
   condense(view: View, agentLlm?: LLMClient | null, context?: CondenserContext): MaybeCondenserResult;
+  /** A condenser-owned LLM, if any. Host-supplied condensers may omit this capability. */
+  getLLM?(): LLMClient | null;
   handlesCondensationRequests?(): boolean;
 }
 
@@ -47,6 +49,8 @@ export class CondenserCompletionCallbackError extends Error {
 }
 
 export abstract class RollingCondenser implements Condenser {
+  getLLM(): LLMClient | null { return null; }
+
   abstract condensationRequirement(view: View, agentLlm?: LLMClient | null, context?: CondenserContext): MaybePromise<CondensationRequirement | null>;
   abstract getCondensation(view: View, agentLlm?: LLMClient | null, context?: CondenserContext): MaybePromise<Condensation>;
 
@@ -81,11 +85,15 @@ export abstract class RollingCondenser implements Condenser {
 }
 
 export class NoOpCondenser implements Condenser {
+  getLLM(): LLMClient | null { return null; }
+
   condense(view: View): View { return view; }
   handlesCondensationRequests(): boolean { return false; }
 }
 
 export class PipelineCondenser implements Condenser {
+  getLLM(): LLMClient | null { return null; }
+
   readonly condensers: readonly Condenser[];
   constructor(condensers: readonly Condenser[]) { this.condensers = [...condensers]; }
 
