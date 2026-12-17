@@ -1,4 +1,4 @@
-// Generated from pinned Python llm/utils/verified_models.py; run scripts/parity/generate-verified-models.py.
+// Generated from pinned Python llm/utils/verified_models.py plus DEV-SDK-004 additions; run scripts/parity/generate-verified-models.py.
 export const VERIFIED_MODELS_PROVENANCE = {
   "upstream_commit": "9cb22f553b6cf0de2475563916eead4089b8a6c0",
   "source_sha256": "b4cd26bbba23906a0b9937f7a1aaf8c5589cbf9e0a586972d58c65631402ffe4",
@@ -29,6 +29,7 @@ export const VERIFIED_MODELS_PROVENANCE = {
 } as const;
 
 export const VERIFIED_OPENAI_MODELS = [
+  "gpt-6.3-astra",
   "gpt-6.1-sol",
   "gpt-6-sol",
   "gpt-6-luna",
@@ -270,6 +271,7 @@ export const VERIFIED_MODELS = {
     "claude-fable-5"
   ],
   "openai": [
+    "gpt-6.3-astra",
     "gpt-6.1-sol",
     "gpt-6-sol",
     "gpt-6-luna",
