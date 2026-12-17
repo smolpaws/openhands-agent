@@ -12,6 +12,9 @@ export const OAUTH_TIMEOUT_SECONDS = 300;
 export const DEFAULT_OAUTH_PORT = 1455;
 // Pinned Python catalog plus explicit target subscription models (DEV-SDK-004); no ACP execution.
 export const OPENAI_CODEX_MODELS: readonly string[] = [
+  'gpt-6.3-astra',
+  'gpt-6.2-sol',
+  'gpt-6.2-astra',
   'gpt-6-astra',
   'gpt-6.1-sol',
   'gpt-6-sol',

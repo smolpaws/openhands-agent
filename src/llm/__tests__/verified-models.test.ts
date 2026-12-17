@@ -3,6 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { VERIFIED_MODELS_PROVENANCE, VERIFIED_OPENROUTER_MODELS, VERIFIED_MODELS, VERIFIED_NVIDIA_MODELS, VERIFIED_OPENAI_MODELS, VERIFIED_ANTHROPIC_MODELS, VERIFIED_OPENHANDS_MODELS } from '../verified-models.js';
 
 describe('verified model catalog', () => {
+  // Backport OpenHands/software-agent-sdk#7492 (test_model_list.py).
+  it('publishes Astra 6.3 exactly once in both OpenAI catalog views', () => {
+    for (const models of [VERIFIED_OPENAI_MODELS, VERIFIED_MODELS.openai]) {
+      expect(models.filter(model => model === 'gpt-6.3-astra')).toHaveLength(1);
+    }
+  });
+
   // Python c3ecd82c: final 1.55 catalog additions and oldest Sonnet removal.
   it('publishes the final pinned GPT, Anthropic and Gemini generations', () => {
     for (const models of [VERIFIED_MODELS.openai, VERIFIED_MODELS.openhands]) expect(models).toContain('gpt-6.1-sol');
