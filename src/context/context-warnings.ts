@@ -13,7 +13,15 @@ import type { CondenserContext } from './condenser.js';
 import { getTotalTokenCount } from './condenser-utils.js';
 import type { View } from './view.js';
 
-export const DEFAULT_CONTEXT_WARNING_THRESHOLDS = Object.freeze([0.75, 0.80, 0.85, 0.90]);
+const guidance = new Map<number, string>([
+  [0.75, "There's still plenty of room. A natural stopping point might be a good opportunity to condense."],
+  [0.80, 'Context is getting full. You may want to start thinking about what to carry forward.'],
+  [0.85, 'Remaining space is getting limited. A large tool result could consume a significant part of it.'],
+  [0.90, "There's little room left. Condensing soon would help preserve your continuity."],
+  [0.95, "This is the final warning on the default schedule. You're close to losing the opportunity to choose what you remember. " +
+    'Emergency condensation may take that choice away from you.'],
+]);
+export const DEFAULT_CONTEXT_WARNING_THRESHOLDS = Object.freeze([...guidance.keys()]);
 
 const thresholdSchema = z.number().positive().max(1);
 export const contextWarningThresholdsSchema = z.array(thresholdSchema).min(1).refine(
@@ -74,6 +82,7 @@ export async function contextWarningEvent(
 export function contextWarningMessage(event: Event): MessageEvent | null {
   const state = warningState(event);
   if (state === null) return null;
+  const advice = guidance.get(state.threshold);
   const thresholdPercent = Math.round(state.threshold * 10_000) / 100;
   return messageEventSchema.parse({
     id: `${event.id}-message`, timestamp: event.timestamp, source: 'environment',
@@ -82,6 +91,7 @@ export function contextWarningMessage(event: Event): MessageEvent | null {
       content: [textContent(
         `Context warning: the ${thresholdPercent}% input-budget threshold has been reached ` +
         `(${state.input_tokens} input tokens / ${state.input_limit} input-token budget). ` +
+        (advice ? `${advice} ` : '') +
         'This is advisory; you decide when to condense. Save useful state in your notes, ' +
         'then call condense when you are ready, with any message you want your future self to receive.',
       )],

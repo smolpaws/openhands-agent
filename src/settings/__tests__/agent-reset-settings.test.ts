@@ -25,7 +25,7 @@ describe('agent-controlled condenser settings', () => {
   it('defaults advisory thresholds and preserves optional versus null fallback through JSON', () => {
     const absent = settings.validateAgentSettings(agentInput);
     expect(absent).toMatchObject({ schema_version: settings.AGENT_SETTINGS_SCHEMA_VERSION, condenser: {
-      condenser_kind: 'agent_reset', enabled: true, warning_thresholds: [0.75, 0.8, 0.85, 0.9],
+      condenser_kind: 'agent_reset', enabled: true, warning_thresholds: [0.75, 0.8, 0.85, 0.9, 0.95],
     } });
     expect(absent).not.toHaveProperty('hard_condenser');
     expect(settings.validateAgentSettings(JSON.parse(JSON.stringify(absent)))).toEqual(absent);
@@ -112,7 +112,7 @@ describe('agent-controlled settings materialization', () => {
     const condenser = await settings.materializeCondenser({ ...agentReset, ...(warning_thresholds ? { warning_thresholds } : {}) },
       { resolveClient, agentLlm: main, defaultProfileRef: 'must-not-be-used' });
     expect(condenser).toBeInstanceOf(AgentResetCondenser);
-    expect(condenser).toMatchObject({ warningThresholds: warning_thresholds ?? [0.75, 0.8, 0.85, 0.9] });
+    expect(condenser).toMatchObject({ warningThresholds: warning_thresholds ?? [0.75, 0.8, 0.85, 0.9, 0.95] });
     expect(resolveClient).not.toHaveBeenCalled();
     expect(main.resolveRuntimeMetadata).not.toHaveBeenCalled();
     expect(main.complete).not.toHaveBeenCalled();
