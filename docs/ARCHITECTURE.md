@@ -272,7 +272,7 @@ The settings boundary is two sibling options:
   "llm_profile_ref": "main",
   "condenser": {
     "condenser_kind": "agent_reset",
-    "warning_thresholds": [0.75, 0.80, 0.85, 0.90]
+    "warning_thresholds": [0.75, 0.80, 0.85, 0.90, 0.95]
   },
   "hard_condenser": {
     "condenser_kind": "llm_summarizing",

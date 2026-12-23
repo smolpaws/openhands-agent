@@ -193,7 +193,10 @@ lifecycle. Ordinary summarizing/no-op configurations retain their existing behav
 The new tool and settings are EXT-SDK-004; the shared Agent, View, event and
 LocalConversation changes are this explicit deviation.
 
-Warnings default to fractional thresholds `[0.75, 0.80, 0.85, 0.90]`. The active main
+Warnings default to fractional thresholds `[0.75, 0.80, 0.85, 0.90, 0.95]`. Each default
+stage gives a more urgent reason to consider condensation. Every warning includes
+one reminder to save notes first and leaves the decision to the agent. Explicit
+threshold lists, including persisted settings, remain authoritative. The active main
 profile's explicit `maxInputTokens` is authoritative, even when client metadata reports
 a larger model window. Only an absent explicit limit may use resolved main-model
 metadata. Prefer reported main-response input usage as specified in DEV-SDK-010;

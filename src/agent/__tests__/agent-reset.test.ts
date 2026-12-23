@@ -100,10 +100,11 @@ describe('agent-controlled context reset', () => {
     await agent.step(state);
     expect(complete).toHaveBeenCalledTimes(1);
     expect(auxiliary.complete).not.toHaveBeenCalled();
-    expect(text(complete.mock.calls[0]![0])).toContain('90%');
+    expect(text(complete.mock.calls[0]![0])).toContain('95%');
     expect(state.events.some(event => event.kind === 'Condensation')).toBe(false);
-    await agent.step(restore());
-    expect(state.events.filter(event => event.kind === 'ConversationStateUpdateEvent' && event.key === 'agent_context_warning')).toHaveLength(1);
+    const restored = restore();
+    await agent.step(restored);
+    expect(restored.events.filter(event => event.kind === 'ConversationStateUpdateEvent' && event.key === 'agent_context_warning')).toHaveLength(1);
   });
 
   it('does not consume a user message that arrives while computing a warning', async () => {

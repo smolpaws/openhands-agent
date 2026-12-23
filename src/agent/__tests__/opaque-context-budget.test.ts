@@ -93,7 +93,7 @@ async function agentReset(modality?: Modality) {
   const warnings = f.state.events.filter(event => event.kind === 'ConversationStateUpdateEvent'
     && event.key === 'agent_context_warning');
   expect(warnings).toHaveLength(1);
-  expect(warnings[0]).toMatchObject({ value: { input_limit: 256, threshold: 0.9 } });
+  expect(warnings[0]).toMatchObject({ value: { input_limit: 256, threshold: 0.95 } });
   // Agent-reset is advisory: exceeding a local budget must not reset or block.
   expect(f.fetch).toHaveBeenCalledOnce();
   expect(JSON.parse(f.fetch.mock.calls[0]![1].body!).input).toEqual(expect.arrayContaining([

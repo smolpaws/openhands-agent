@@ -37,8 +37,8 @@ const marker = (value: unknown) => conversationStateUpdateEventSchema.parse({
 const payload = { version: 1, generation: null, threshold: 0.85, input_tokens: 350_000, input_limit: 400_000 };
 
 describe('agent context warning settings', () => {
-  it('defaults to ascending 75%, 80%, 85%, 90% thresholds', () => {
-    expect(thresholds).toEqual([0.75, 0.80, 0.85, 0.90]);
+  it('defaults to ascending 75%, 80%, 85%, 90%, 95% thresholds', () => {
+    expect(thresholds).toEqual([0.75, 0.80, 0.85, 0.90, 0.95]);
     expect(contextWarningThresholdsSchema.parse([0.2, 0.5, 1])).toEqual([0.2, 0.5, 1]);
   });
 
@@ -50,7 +50,7 @@ describe('agent context warning settings', () => {
 describe('persisted advisory context warnings', () => {
   it.each([
     [299_999, null], [300_000, 0.75], [320_000, 0.80],
-    [340_000, 0.85], [360_000, 0.90], [450_000, 0.90],
+    [340_000, 0.85], [360_000, 0.90], [379_999, 0.90], [380_000, 0.95], [450_000, 0.95],
   ])('at %s input tokens emits only the highest passed threshold %s', async (tokens, threshold) => {
     const llm = client(tokens);
     const event = await warning([user], llm);
@@ -171,6 +171,32 @@ describe('persisted advisory context warnings', () => {
 });
 
 describe('model-visible warning projection', () => {
+  it.each([
+    [0.75, 'natural stopping point'],
+    [0.80, 'what to carry forward'],
+    [0.85, 'large tool result'],
+    [0.90, 'preserve your continuity'],
+    [0.95, 'choose what you remember'],
+  ] as const)('escalates at %s with one shared notes-first reminder', (threshold, guidance) => {
+    const event = marker({ ...payload, threshold, input_tokens: threshold * payload.input_limit });
+    const content = contextWarningMessage(event)!.llm_message.content[0];
+    const text = content?.type === 'text' ? content.text : '';
+    expect(text).toContain(guidance);
+    expect(text).toContain('you decide when to condense');
+    expect(text.match(/notes/gu)).toHaveLength(1);
+    expect(text).toContain('Save useful state in your notes, then call condense when you are ready');
+    expect(text.includes('final')).toBe(threshold === 0.95);
+  });
+
+  it('warns once at 95% after a restored 90% marker and respects explicit schedules', async () => {
+    const history = [marker({ ...payload, threshold: 0.9, input_tokens: 360_000 })];
+    const llm = client(380_000);
+    expect(await contextWarningEvent(history, new View([user]), llm, [0.75, 0.8, 0.85, 0.9])).toBeNull();
+    const last = await warning(history, llm);
+    expect(last).toMatchObject({ value: { threshold: 0.95 } });
+    expect(await warning([...history, last!], client(450_000))).toBeNull();
+  });
+
   it('renders a deterministic environment-source user message with advisory guidance', () => {
     const event = marker(payload);
     const message = contextWarningMessage(event);
